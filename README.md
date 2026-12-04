@@ -1,0 +1,2 @@
+# ampremfree
+🚀 Deployed via Bot
