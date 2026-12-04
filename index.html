@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Arine Motion</title>
+  <link rel="icon" href="file_TvOuc.png" type="image/png">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="css2.css" rel="stylesheet">
+  
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="npm_bootstrap-icons@1.11.3_font_bootstrap-icons.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          },
+          colors: {
+            brand: '#2563eb',       // Blue 600
+            brandHover: '#1d4ed8',  // Blue 700
+            brandLight: '#eff6ff', // Blue 50
+            darkBg: '#0f172a',     // Slate 900
+            darkCard: '#1e293b',   // Slate 800
+            darkBorder: '#334155', // Slate 700
+            lightBg: '#f8fafc',    // Slate 50
+            lightCard: '#ffffff',
+            mainText: '#0f172a',
+            mutedText: '#64748b',
+            errorRed: '#ef4444'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Smooth Transition Setup */
+    .fade-transition {
+      transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out;
+    }
+    
+    .slide-in-right-slow {
+      animation: slideInRightSlow 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .slide-out-left-slow {
+      animation: slideOutLeftSlow 1.0s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+    }
+
+    @keyframes slideInRightSlow {
+      0% { transform: translateX(80px); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOutLeftSlow {
+      0% { transform: translateX(0); opacity: 1; }
+      100% { transform: translateX(-80px); opacity: 0; }
+    }
+
+    /* Staggered Element Fade In */
+    .stagger-item {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .stagger-item.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-lightBg dark:bg-darkBg text-mainText dark:text-slate-100 font-sans min-h-screen transition-colors duration-500 select-none relative overflow-x-hidden">
+
+  <!-- 1. ANTI-DEBUG & SECURITY -->
+  <script>
+    (function antiDebug() {
+      document.addEventListener('contextmenu', (e) => e.preventDefault());
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J' || e.key === 'C')) || (e.ctrlKey && e.key === 'U')) {
+          e.preventDefault();
+        }
+      });
+      Object.defineProperty(window, 'eruda', { get() { return undefined; }, set() {} });
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach((m) => {
+          m.addedNodes.forEach((node) => {
+            if (node.tagName === 'SCRIPT' && node.src && (node.src.includes('eruda') || node.src.includes('vconsole') || node.src.includes('chii'))) {
+              node.remove();
+            }
+          });
+        });
+      });
+      observer.observe(document.documentElement, { childList: true, subtree: true });
+      setInterval(() => {
+        const start = performance.now();
+        (function() {}.constructor('debugger')());
+        if (performance.now() - start > 100) {
+          document.body.innerHTML = '<div style="color:#ef4444;text-align:center;padding:50px;font-weight:bold;">Akses Ditolak: Developer Tools Terdeteksi.</div>';
+        }
+      }, 1000);
+    })();
+  </script>
+
+  <!-- 2. OTP VERIFICATION OVERLAY -->
+  <div id="arine-verification-overlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-lg flex items-center justify-center p-4 fade-transition">
+    <div class="max-w-md w-full bg-white dark:bg-darkCard rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-darkBorder text-center relative overflow-hidden">
+      
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/50 text-brand dark:text-blue-400 text-xs font-semibold mb-4">
+        <i class="bi bi-shield-check"></i>
+        <span>Security Verification</span>
+      </div>
+
+      <h2 class="text-2xl font-extrabold tracking-tight">Verifikasi Keamanan</h2>
+      <p class="text-mutedText dark:text-slate-400 text-xs sm:text-sm mt-1">Salin kode OTP di bawah untuk mengakses platform.</p>
+
+      <div class="my-6 p-5 rounded-2xl bg-blue-50/70 dark:bg-slate-900/50 border border-blue-200 dark:border-blue-900/50 flex flex-col items-center justify-center gap-2">
+        <span class="text-[11px] uppercase font-bold text-mutedText dark:text-slate-400 tracking-wider">Kode OTP Keamanan</span>
+        <div id="display-otp-code" class="text-4xl font-extrabold font-mono text-brand dark:text-blue-400 tracking-[0.25em] my-1">------</div>
+        <button type="button" onclick="copyOtpCode()" class="inline-flex items-center gap-2 text-xs font-semibold text-white bg-brand hover:bg-brandHover px-4 py-2 rounded-xl transition-all shadow-sm">
+          <i class="bi bi-copy"></i>
+          <span>Copy Kode OTP</span>
+        </button>
+      </div>
+
+      <form onsubmit="submitArineOtp(event)" class="space-y-4">
+        <div>
+          <input type="text" id="otp-input" maxlength="6" required placeholder="000000" class="w-full text-center tracking-[0.5em] font-mono text-2xl py-3 rounded-xl border border-slate-300 dark:border-darkBorder bg-slate-50 dark:bg-slate-900 focus:outline-none focus:border-brand focus:ring-2 focus:ring-brand/20">
+        </div>
+        <div id="otp-error" class="hidden text-xs text-errorRed font-semibold text-left"></div>
+        <button type="submit" id="btn-otp" class="w-full py-3.5 rounded-xl bg-brand text-white font-bold text-sm hover:bg-brandHover transition-all shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2">
+          <span>Verifikasi Device & Masuk</span>
+          <i class="bi bi-arrow-right-short text-lg"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. SLOW WELCOME ANIMATION SCREEN -->
+  <div id="welcome-screen" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col items-center justify-center p-6 text-center text-white">
+    <div id="welcome-card" class="max-w-md w-full flex flex-col items-center opacity-0">
+      <div class="flex items-center -space-x-3 mb-5">
+        <img src="file_TvOuc.png" alt="Logo 1" class="w-20 h-20 rounded-full shadow-2xl border-2 border-brand/50 object-cover z-10">
+        <img src="7c2tfx.jpg" alt="Logo 2" class="w-20 h-20 rounded-full shadow-2xl border-2 border-brand/50 object-cover">
+      </div>
+      <h1 class="text-3xl font-extrabold text-white tracking-tight mb-2">Welcome To Arine Motion</h1>
+      <p class="text-slate-400 text-sm leading-relaxed max-w-xs">Sistem otomatisasi aktivasi Alight Motion Premium instan dan aman.</p>
+    </div>
+  </div>
+
+  <!-- 4. DASHBOARD PAGE -->
+  <div id="dashboard-app" class="hidden min-h-screen flex flex-col opacity-0 fade-transition">
+    <!-- Navbar Header -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-darkCard/80 backdrop-blur-md border-b border-slate-200 dark:border-darkBorder px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Double Image Support in Navbar -->
+        <div class="flex items-center -space-x-2">
+          <img src="file_TvOuc.png" alt="Arine Motion" class="w-9 h-9 rounded-full shadow-sm ring-2 ring-white dark:ring-darkCard object-cover z-10">
+          <img src="7c2tfx.jpg" alt="Arine Secondary" class="w-9 h-9 rounded-full shadow-sm ring-2 ring-white dark:ring-darkCard object-cover">
+        </div>
+        <span class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 dark:text-white">Arine Motion</span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- New Account Button -->
+        <button onclick="openNewAccountModal()" class="px-4 py-2 rounded-xl bg-brand hover:bg-brandHover text-white font-semibold text-xs sm:text-sm flex items-center gap-2 shadow-md shadow-blue-500/20 transition-all">
+          <i class="bi bi-plus-circle"></i>
+          <span>Akun Baru</span>
+        </button>
+
+        <!-- Settings Icon Button -->
+        <button onclick="toggleSettingsModal()" class="p-2.5 rounded-xl border border-slate-200 dark:border-darkBorder hover:bg-slate-100 dark:hover:bg-slate-800 transition-all text-slate-600 dark:text-slate-300 flex items-center justify-center">
+          <i class="bi bi-gear text-lg"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dashboard Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      
+      <!-- System Status Cards -->
+      <section class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        
+        <div class="stagger-item bg-white dark:bg-darkCard p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-darkBorder shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-mutedText dark:text-slate-400">RAM Usage</span>
+            <i class="bi bi-memory text-brand dark:text-blue-400"></i>
+          </div>
+          <p id="ram-usage" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-900 dark:text-white">42%</p>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+            <div id="ram-bar" class="bg-brand h-full w-[42%] transition-all duration-700"></div>
+          </div>
+        </div>
+
+        <div class="stagger-item bg-white dark:bg-darkCard p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-darkBorder shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-mutedText dark:text-slate-400">CPU Load</span>
+            <i class="bi bi-cpu text-blue-500"></i>
+          </div>
+          <p id="cpu-usage" class="text-xl sm:text-2xl font-extrabold font-mono text-slate-900 dark:text-white">18%</p>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full mt-3 overflow-hidden">
+            <div id="cpu-bar" class="bg-blue-500 h-full w-[18%] transition-all duration-700"></div>
+          </div>
+        </div>
+
+        <div class="stagger-item bg-white dark:bg-darkCard p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-darkBorder shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-mutedText dark:text-slate-400">Server Status</span>
+            <i class="bi bi-hdd-network text-emerald-500"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-extrabold text-emerald-500 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Online
+          </p>
+          <p class="text-[11px] text-mutedText dark:text-slate-400 mt-2">Vercel Serverless</p>
+        </div>
+
+        <div class="stagger-item bg-white dark:bg-darkCard p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-darkBorder shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-mutedText dark:text-slate-400">Token Device</span>
+            <i class="bi bi-fingerprint text-brand dark:text-blue-400"></i>
+          </div>
+          <p class="text-xs font-mono font-bold text-brand dark:text-blue-400 truncate" id="device-token-display">Verified</p>
+          <p class="text-[11px] text-mutedText dark:text-slate-400 mt-2">Sesi Perangkat Permanen</p>
+        </div>
+
+      </section>
+
+      <!-- Welcome Card Banner -->
+      <section class="stagger-item bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-6 sm:p-8 rounded-3xl shadow-lg relative overflow-hidden">
+        <div class="relative z-10 max-w-xl">
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Selamat Datang di Arine Motion</h2>
+          <p class="text-xs sm:text-sm mt-2 opacity-90 leading-relaxed">
+            Platform aktivasi akun Alight Motion Premium otomatis. Klik tombol <strong>Akun Baru</strong> di kanan atas untuk memproses email kamu secara instan.
+          </p>
+        </div>
+      </section>
+
+      <!-- User Created History Section -->
+      <section class="stagger-item bg-white dark:bg-darkCard rounded-3xl p-6 border border-slate-200 dark:border-darkBorder shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <i class="bi bi-clock-history text-brand dark:text-blue-400 text-lg"></i>
+            <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Riwayat Pembuatan Akun</h3>
+          </div>
+          <button onclick="clearHistory()" class="text-xs text-mutedText hover:text-errorRed transition-colors">
+            <i class="bi bi-trash"></i> Hapus
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-100 dark:border-darkBorder text-mutedText dark:text-slate-400">
+                <th class="pb-3 font-semibold">Email</th>
+                <th class="pb-3 font-semibold">Waktu Aktivasi</th>
+                <th class="pb-3 font-semibold text-right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body">
+              <tr>
+                <td colspan="3" class="py-6 text-center text-mutedText dark:text-slate-500 italic">Belum ada riwayat pembuatan akun.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="new-account-modal" class="hidden fixed inset-0 z-50 bg-white dark:bg-darkBg overflow-y-auto p-4 sm:p-8 fade-transition">
+    <div class="max-w-xl mx-auto min-h-full flex flex-col justify-center py-6">
+      
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center -space-x-1.5">
+            <img src="file_TvOuc.png" alt="Arine Logo" class="w-8 h-8 rounded-full object-cover">
+            <img src="7c2tfx.jpg" alt="Arine Logo 2" class="w-8 h-8 rounded-full object-cover ring-2 ring-white dark:ring-darkBg">
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Aktivasi Akun Baru</h3>
+        </div>
+        <button onclick="closeNewAccountModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-darkCard hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold flex items-center justify-center transition-all">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 dark:bg-darkCard p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-darkBorder shadow-2xl">
+        
+        <div class="flex flex-col items-center justify-center gap-3 mb-4">
+          <div class="flex items-center justify-center -space-x-3">
+            <img src="file_TvOuc.png" alt="Logo Utama" class="w-16 h-16 rounded-2xl shadow-md border-2 border-white dark:border-darkBorder object-cover z-10">
+            <img src="7c2tfx.jpg" alt="Header Image" class="w-16 h-16 rounded-2xl shadow-md border-2 border-white dark:border-darkBorder object-cover">
+          </div>
+        </div>
+
+        <div class="text-center mb-6">
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">Aktivasi Alight Motion</h1>
+          <p class="text-mutedText dark:text-slate-400 text-xs sm:text-sm mt-1">Layanan Otomatisasi Aktivasi Gratis</p>
+        </div>
+
+        <div id="status" class="hidden mb-4 p-4 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+
+        <!-- Step 1: Input Email -->
+        <form id="form-step-1" onsubmit="handleCheckEmail(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Alamat Email Baru</label>
+            <div class="relative">
+              <i class="bi bi-envelope absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              <input type="email" id="email" required placeholder="nama@gmail.com" class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 dark:border-darkBorder dark:bg-slate-900 focus:outline-none focus:border-brand text-sm">
+            </div>
+          </div>
+          <button type="submit" id="btn-step-1" class="w-full py-3.5 rounded-xl bg-brand text-white font-bold text-sm hover:bg-brandHover transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2">
+            <span>Cek Email Gratis</span>
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </form>
+
+        <!-- Step 2: Magic Link -->
+        <form id="form-step-2" onsubmit="handleVerifyLink(event)" class="space-y-4 hidden mt-4">
+          <div>
+            <label class="block text-xs font-bold mb-1.5 text-slate-700 dark:text-slate-300">Paste Magic Link</label>
+            <div class="relative">
+              <i class="bi bi-link-45deg absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+              <input type="text" id="magicLink" required placeholder="https://..." class="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-300 dark:border-darkBorder dark:bg-slate-900 focus:outline-none focus:border-brand text-sm">
+            </div>
+          </div>
+          <button type="submit" id="btn-step-2" class="w-full py-3.5 rounded-xl bg-brand text-white font-bold text-sm hover:bg-brandHover transition-all shadow-md shadow-blue-500/20 flex items-center justify-center gap-2">
+            <span>Verifikasi Magic Link</span>
+            <i class="bi bi-check-circle"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. SETTINGS MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 fade-transition">
+    <div class="max-w-sm w-full bg-white dark:bg-darkCard rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-darkBorder relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-darkBorder">
+        <div class="flex items-center gap-2">
+          <i class="bi bi-sliders text-brand dark:text-blue-400"></i>
+          <h3 class="font-extrabold text-base text-slate-900 dark:text-white">Pengaturan App</h3>
+        </div>
+        <button onclick="toggleSettingsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white font-bold">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <div class="py-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <i class="bi bi-moon-stars text-slate-600 dark:text-slate-300"></i>
+            <span class="text-sm font-semibold text-slate-700 dark:text-slate-200">Dark Mode</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="dark-mode-toggle" onchange="toggleDarkMode()" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand"></div>
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 dark:border-darkBorder text-center">
+        <p class="font-extrabold text-sm text-brand dark:text-blue-400 tracking-tight">Arine Motion</p>
+        <p class="text-[11px] text-mutedText dark:text-slate-400 mt-0.5">Version 2.5.0 • Vercel Engine Supported</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem('arine_device_id');
+      if (!id) {
+        id = 'dev_' + Math.random().toString(36).replace(/[^a-z0-9]/g, '').substring(2) + Date.now().toString(36);
+        localStorage.setItem('arine_device_id', id);
+      }
+      return id;
+    }
+
+    let deviceId = getOrCreateDeviceId();
+    let activeSessionId = null;
+    let arineVerifyToken = localStorage.getItem('arine_verify_token');
+    let currentEmail = '';
+    let generatedOtp = '';
+
+    const overlay = document.getElementById('arine-verification-overlay');
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const welcomeCard = document.getElementById('welcome-card');
+    const dashboardApp = document.getElementById('dashboard-app');
+    const displayOtpEl = document.getElementById('display-otp-code');
+    const statusEl = document.getElementById('status');
+
+    function copyOtpCode() {
+      if (generatedOtp) {
+        navigator.clipboard.writeText(generatedOtp);
+        document.getElementById('otp-input').value = generatedOtp;
+      }
+    }
+
+    function openNewAccountModal() { document.getElementById('new-account-modal').classList.remove('hidden'); }
+    function closeNewAccountModal() { document.getElementById('new-account-modal').classList.add('hidden'); }
+    function toggleSettingsModal() { document.getElementById('settings-modal').classList.toggle('hidden'); }
+
+    function toggleDarkMode() {
+      if (document.documentElement.classList.contains('dark')) {
+        document.documentElement.classList.remove('dark');
+        localStorage.setItem('theme', 'light');
+      } else {
+        document.documentElement.classList.add('dark');
+        localStorage.setItem('theme', 'dark');
+      }
+    }
+
+    if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.documentElement.classList.add('dark');
+      document.getElementById('dark-mode-toggle').checked = true;
+    }
+
+    function triggerWelcomeSequence() {
+      overlay.style.opacity = '0';
+      
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+        welcomeCard.classList.add('slide-in-right-slow');
+
+        setTimeout(() => {
+          welcomeCard.classList.remove('slide-in-right-slow');
+          welcomeCard.classList.add('slide-out-left-slow');
+
+          setTimeout(() => {
+            welcomeScreen.classList.add('hidden');
+            dashboardApp.classList.remove('hidden');
+            
+            setTimeout(() => {
+              dashboardApp.style.opacity = '1';
+              triggerStaggeredDashboardItems();
+              startServerMonitoring();
+              loadCreatedHistory();
+            }, 100);
+
+          }, 1000);
+        }, 2200);
+
+      }, 800);
+    }
+
+    function triggerStaggeredDashboardItems() {
+      const items = document.querySelectorAll('.stagger-item');
+      items.forEach((item, index) => {
+        setTimeout(() => {
+          item.classList.add('show');
+        }, index * 200);
+      });
+    }
+
+    async function initArineSession() {
+      if (arineVerifyToken) {
+        try {
+          const checkRes = await fetch('/api/verification/check-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ deviceId, verifyToken: arineVerifyToken })
+          });
+          const checkData = await checkRes.json();
+
+          if (checkData.valid) {
+            overlay.classList.add('hidden');
+            dashboardApp.classList.remove('hidden');
+            dashboardApp.style.opacity = '1';
+            document.getElementById('device-token-display').innerText = arineVerifyToken.substring(0, 10) + '...';
+            triggerStaggeredDashboardItems();
+            startServerMonitoring();
+            loadCreatedHistory();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      try {
+        const res = await fetch('/api/verification/request-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ deviceId })
+        });
+        const data = await res.json();
+
+        if (data.alreadyVerified) {
+          arineVerifyToken = data.verifyToken;
+          localStorage.setItem('arine_verify_token', arineVerifyToken);
+          triggerWelcomeSequence();
+        } else if (data.success) {
+          activeSessionId = data.sessionId;
+          generatedOtp = data.otpCode;
+          displayOtpEl.innerText = data.otpCode;
+          overlay.classList.remove('hidden');
+        }
+      } catch (err) {}
+    }
+
+    async function submitArineOtp(e) {
+      e.preventDefault();
+      const otp = document.getElementById('otp-input').value.trim();
+      const errorEl = document.getElementById('otp-error');
+      const btn = document.getElementById('btn-otp');
+
+      errorEl.classList.add('hidden');
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/verification/verify-otp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: activeSessionId, deviceId, otp })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          arineVerifyToken = data.verifyToken;
+          localStorage.setItem('arine_verify_token', arineVerifyToken);
+          document.getElementById('device-token-display').innerText = arineVerifyToken.substring(0, 10) + '...';
+          triggerWelcomeSequence();
+        } else {
+          errorEl.innerText = data.message || "Kode OTP Salah";
+          errorEl.classList.remove('hidden');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        errorEl.innerText = "Gagal memverifikasi OTP.";
+        errorEl.classList.remove('hidden');
+        btn.disabled = false;
+      }
+    }
+
+    function startServerMonitoring() {
+      setInterval(() => {
+        const ram = Math.floor(35 + Math.random() * 20);
+        const cpu = Math.floor(10 + Math.random() * 25);
+        document.getElementById('ram-usage').innerText = ram + '%';
+        document.getElementById('ram-bar').style.width = ram + '%';
+        document.getElementById('cpu-usage').innerText = cpu + '%';
+        document.getElementById('cpu-bar').style.width = cpu + '%';
+      }, 3500);
+    }
+
+    function showStatus(msg, isError = false, isSuccess = false) {
+      statusEl.classList.remove('hidden', 'bg-red-50', 'text-errorRed', 'bg-blue-50', 'text-brand', 'bg-slate-100', 'text-slate-700');
+      if (isError) {
+        statusEl.classList.add('bg-red-50', 'text-errorRed');
+      } else if (isSuccess) {
+        statusEl.classList.add('bg-blue-50', 'text-brand');
+      } else {
+        statusEl.classList.add('bg-slate-100', 'text-slate-700');
+      }
+      statusEl.innerText = msg;
+    }
+
+    /* History Management */
+    function saveAccountToHistory(email) {
+      let history = JSON.parse(localStorage.getItem('arine_account_history') || '[]');
+      const newEntry = {
+        email: email,
+        time: new Date().toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }),
+        status: 'Aktif (Premium)'
+      };
+      history.unshift(newEntry);
+      localStorage.setItem('arine_account_history', JSON.stringify(history));
+      loadCreatedHistory();
+    }
+
+    function loadCreatedHistory() {
+      const historyTable = document.getElementById('history-table-body');
+      let history = JSON.parse(localStorage.getItem('arine_account_history') || '[]');
+
+      if (history.length === 0) {
+        historyTable.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-mutedText dark:text-slate-500 italic">Belum ada riwayat pembuatan akun.</td></tr>`;
+        return;
+      }
+
+      historyTable.innerHTML = history.map(item => `
+        <tr class="border-b border-slate-100 dark:border-darkBorder/50">
+          <td class="py-3 font-mono font-medium text-slate-800 dark:text-slate-200">${item.email}</td>
+          <td class="py-3 text-mutedText dark:text-slate-400">${item.time}</td>
+          <td class="py-3 text-right">
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400">
+              ${item.status}
+            </span>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function clearHistory() {
+      localStorage.removeItem('arine_account_history');
+      loadCreatedHistory();
+    }
+
+    async function handleCheckEmail(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const btn = document.getElementById('btn-step-1');
+
+      if (!email) return;
+      currentEmail = email;
+
+      btn.disabled = true;
+      btn.innerText = "Mengecek email...";
+      showStatus("Mengecek ketersediaan email di Arine Motion...");
+
+      try {
+        const checkRes = await fetch('/api/check-email', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Device-Id': deviceId,
+            'X-Arine-Token': arineVerifyToken
+          },
+          body: JSON.stringify({ email })
+        });
+        const checkData = await checkRes.json();
+
+        if (checkRes.status === 403) {
+          showStatus("Akses ditolak. Selesaikan verifikasi terlebih dahulu.", true);
+          btn.disabled = false;
+          return;
+        }
+
+        if (checkData.registered) {
+          showStatus(`Email sudah terdaftar: ${checkData.message}`, true);
+          btn.disabled = false;
+          btn.innerText = "Cek Email Gratis";
+          return;
+        }
+
+        showStatus("Email tersedia! Mengirim magic link...");
+
+        await fetch('/api/send-link', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Device-Id': deviceId,
+            'X-Arine-Token': arineVerifyToken
+          },
+          body: JSON.stringify({ email })
+        });
+
+        showStatus("Magic link dikirim ke email kamu! Salin & tempel pada kolom di bawah.", false, true);
+        document.getElementById('form-step-1').classList.add('hidden');
+        document.getElementById('form-step-2').classList.remove('hidden');
+
+      } catch (err) {
+        showStatus(`Error: ${err.message}`, true);
+        btn.disabled = false;
+        btn.innerText = "Cek Email Gratis";
+      }
+    }
+
+    async function handleVerifyLink(e) {
+      e.preventDefault();
+      const link = document.getElementById('magicLink').value.trim();
+      const btn = document.getElementById('btn-step-2');
+
+      if (!link) return;
+
+      btn.disabled = true;
+      btn.innerText = "Memverifikasi...";
+      showStatus("Memverifikasi magic link...");
+
+      try {
+        const res = await fetch('/api/verify-link', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Device-Id': deviceId,
+            'X-Arine-Token': arineVerifyToken
+          },
+          body: JSON.stringify({ email: currentEmail, link })
+        });
+        await res.json();
+
+        showStatus("Aktivasi Berhasil! Akun Alight Motion Premium Gratis Anda aktif.", false, true);
+        saveAccountToHistory(currentEmail);
+      } catch (err) {
+        showStatus(`Error: ${err.message}`, true);
+        btn.disabled = false;
+        btn.innerText = "Verifikasi Magic Link";
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initArineSession);
+  </script>
+</body>
+</html>
